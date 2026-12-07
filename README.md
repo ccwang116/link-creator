@@ -64,10 +64,10 @@ Link Creator 本身**刻意不放 manifest**，所以「加入主畫面」時，
 
 純 HTML + JavaScript，沒有使用任何框架，也不需要建置。
 
-| 檔案 | 用途 |
-|---|---|
+| 檔案         | 用途                                                                                               |
+| ------------ | -------------------------------------------------------------------------------------------------- |
 | `index.html` | 輸入網址、產生圖示，用 `history.replaceState` 把網址列換成 `go.html?u=...`，再顯示加入主畫面的步驟 |
-| `go.html` | 從主畫面打開時載入這頁，驗證網址後用 `location.replace()` 跳轉 |
+| `go.html`    | 從主畫面打開時載入這頁，驗證網址後用 `location.replace()` 跳轉                                     |
 
 ### 本機開發
 
@@ -75,8 +75,89 @@ Link Creator 本身**刻意不放 manifest**，所以「加入主畫面」時，
 python3 -m http.server 8000
 ```
 
-打開 http://localhost:8000。要用手機測試的話，手機連同一個 Wi-Fi，打開 `http://<電腦 IP>:8000`。
-
 ### 部署
 
-使用 GitHub Pages：Settings → Pages → Source 選 **Deploy from a branch**，分支選 `main`，資料夾選 `/ (root)`。
+使用 GitHub Pages
+
+---
+
+## English
+
+Add any URL to your phone's home screen, and open **the exact page you chose** with one tap.
+
+👉 **Try it: https://ccwang116.github.io/link-creator/**
+
+### Why this tool exists
+
+Mobile browsers let you "Add to Home Screen", but on many websites the shortcut **opens the homepage instead of the page you were on**.
+
+Say you want a shortcut to a site's "Order Status" page. Every time you tap it, you land on the site's homepage and have to navigate there again.
+
+#### The cause
+
+These sites are usually built as PWAs (Progressive Web Apps). They include a `manifest.json` whose `start_url` decides which page opens when launched from the home screen:
+
+```json
+{
+  "start_url": "/"
+}
+```
+
+When a site has this setting, the phone **ignores your current URL** and saves `start_url` instead, which most sites set to the homepage. Android Chrome always follows it, and newer versions of iOS Safari do too.
+
+This is configured by the website itself, and regular users can't change it.
+
+#### How Link Creator solves it
+
+Link Creator **deliberately has no manifest**, so "Add to Home Screen" saves the current URL as usual. The tool puts your target URL into the shortcut's own URL, and redirects to it when you open the shortcut:
+
+```
+Home screen shortcut
+  → https://ccwang116.github.io/link-creator/go.html?u=<your URL>
+  → redirects to your URL
+```
+
+So no matter what the target site's `start_url` is, the shortcut opens the page you want.
+
+### How to use
+
+1. Open [Link Creator](https://ccwang116.github.io/link-creator/) in your phone's browser
+2. Paste the URL you want on your home screen, and optionally give it a name
+3. Tap 「產生捷徑」 (Create shortcut)
+4. Follow the on-screen steps to add it to your home screen:
+   - **iOS Safari**: Share → Add to Home Screen
+   - **Android Chrome**: ⋮ menu (top right) → Add to Home screen
+
+The home screen icon is generated automatically from the first character of the name.
+
+### Privacy
+
+- No backend, no database, no sign-in.
+- The URL you enter is stored **only in your own home screen shortcut** and is never uploaded to any server.
+- However, the URL does appear as a parameter in the shortcut link, so avoid using it for URLs that contain sensitive data such as login tokens.
+
+### Known limitations
+
+- When opened from the home screen, the shortcut briefly passes through a Link Creator page before redirecting.
+- Don't refresh the page before adding it to your home screen, or it will redirect straight to the target URL.
+- Android Chrome may not use the generated icon and may show the browser's default icon instead.
+- Only `http://` and `https://` URLs are supported.
+
+### Technical notes
+
+Plain HTML + JavaScript. No framework, no build step.
+
+| File         | Purpose                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html` | Takes the URL, generates the icon, uses `history.replaceState` to change the address bar to `go.html?u=...`, then shows the Add to Home Screen steps |
+| `go.html`    | Loaded when the shortcut is opened; validates the URL and redirects with `location.replace()`                                                 |
+
+#### Local development
+
+```bash
+python3 -m http.server 8000
+```
+
+#### Deployment
+
+Deployed with GitHub Pages.
