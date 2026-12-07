@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>前往中…</title>
+  <script>
+    // 從主畫面捷徑打開時會載入這一頁：讀出 u 參數，直接跳到外部網址。
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var raw = params.get('u');
+      var target = null;
+      try {
+        var url = new URL(raw);
+        // 只允許 http / https，避免 javascript: 之類的網址被執行
+        if (url.protocol === 'http:' || url.protocol === 'https:') target = url.href;
+      } catch (e) {}
+
+      if (target) {
+        location.replace(target);
+      } else {
+        document.addEventListener('DOMContentLoaded', function () {
+          document.getElementById('msg').textContent = '這個捷徑的網址無效。';
+        });
+      }
+    })();
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; color: #64748b; background: #f8fafc; font-size: 14px; }
+    @media (prefers-color-scheme: dark) { body { background: #0b0d12; color: #94a3b8; } }
+  </style>
+</head>
+<body>
+  <p id="msg">前往中…</p>
+</body>
+</html>

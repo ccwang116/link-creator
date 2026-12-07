@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Link Creator</title>
+  <meta name="description" content="把任何網址變成手機主畫面上的捷徑，免安裝、免註冊。">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+  <!-- 刻意不放 manifest.json：有 manifest 的話，「加入主畫面」會固定存 start_url，而不是目前的網址 -->
+  <link id="icon" rel="icon" href="data:,">
+  <link id="touch-icon" rel="apple-touch-icon" href="data:,">
+  <meta id="app-title" name="apple-mobile-web-app-title" content="Link Creator">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-2: #7c3aed;
+      --primary-soft: #eef2ff;
+      --danger: #dc2626;
+      --ring: rgba(79, 70, 229, .25);
+      --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -6px rgba(15, 23, 42, .08);
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0d12;
+        --surface: #12151c;
+        --border: #232836;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --primary: #818cf8;
+        --primary-2: #a78bfa;
+        --primary-soft: rgba(129, 140, 248, .12);
+        --danger: #f87171;
+        --ring: rgba(129, 140, 248, .3);
+        --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -6px rgba(0, 0, 0, .5);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(60rem 30rem at 50% -10rem, var(--primary-soft), transparent 70%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: inherit; }
+
+    /* ---------- Nav ---------- */
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 960px; width: 100%; margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 20px 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; }
+    .logo {
+      width: 32px; height: 32px; border-radius: 9px;
+      display: grid; place-items: center; color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      box-shadow: 0 4px 12px -2px var(--ring);
+    }
+    .pill {
+      font-size: 12px; font-weight: 500; color: var(--muted);
+      border: 1px solid var(--border); background: var(--surface);
+      padding: 5px 10px; border-radius: 999px;
+    }
+
+    /* ---------- Hero ---------- */
+    main { flex: 1; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px 20px 48px; }
+    .hero { text-align: center; margin-bottom: 28px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; font-weight: 500; color: var(--primary);
+      background: var(--primary-soft); padding: 6px 12px; border-radius: 999px; margin-bottom: 18px;
+    }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    h1 {
+      font-size: clamp(28px, 7vw, 38px); line-height: 1.2; letter-spacing: -.02em;
+      margin: 0 0 12px; font-weight: 800;
+    }
+    .grad {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .lead { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0; }
+
+    /* ---------- Card ---------- */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px;
+    }
+    .field + .field { margin-top: 18px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .hint { font-weight: 400; color: var(--muted); }
+    .input-wrap { position: relative; }
+    .input-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    input {
+      width: 100%; font: inherit; font-size: 16px; color: var(--text);
+      padding: 12px 14px 12px 42px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); outline: none; transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    input::placeholder { color: var(--muted); opacity: .7; }
+    input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--ring); background: var(--surface); }
+    input[aria-invalid="true"] { border-color: var(--danger); }
+    .error { color: var(--danger); font-size: 13px; margin-top: 8px; min-height: 1.2em; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; margin-top: 8px; padding: 13px 16px;
+      font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+      border-radius: 10px; border: 1px solid transparent; transition: transform .1s, filter .15s, background .15s;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      box-shadow: 0 6px 16px -4px var(--ring), inset 0 1px 0 rgba(255, 255, 255, .15);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-ghost { color: var(--text); background: transparent; border-color: var(--border); }
+    .btn-ghost:hover { background: var(--bg); }
+
+    /* ---------- Features ---------- */
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+    .feature { text-align: center; padding: 14px 8px; }
+    .feature-icon {
+      width: 36px; height: 36px; margin: 0 auto 8px; border-radius: 10px;
+      display: grid; place-items: center; color: var(--primary); background: var(--primary-soft);
+    }
+    .feature strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .feature span { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    /* ---------- Done view ---------- */
+    .success {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: #16a34a; margin-bottom: 16px;
+    }
+    .preview {
+      display: flex; align-items: center; gap: 16px;
+      padding: 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .preview img { width: 60px; height: 60px; border-radius: 14px; flex-shrink: 0; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .25); }
+    .preview strong { display: block; font-size: 16px; margin-bottom: 2px; }
+    .preview span { font-size: 13px; color: var(--muted); word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    .steps-title { font-size: 14px; font-weight: 600; margin: 22px 0 12px; }
+    .steps { list-style: none; margin: 0 0 16px; padding: 0; counter-reset: step; }
+    .steps li {
+      counter-increment: step; position: relative;
+      padding: 0 0 16px 40px; font-size: 15px; line-height: 26px;
+    }
+    .steps li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 13px; font-weight: 700;
+      color: var(--primary); background: var(--primary-soft);
+    }
+    .steps li:not(:last-child)::after {
+      content: ""; position: absolute; left: 12.5px; top: 30px; bottom: 4px;
+      width: 1px; background: var(--border);
+    }
+    .steps svg { vertical-align: -3px; color: var(--primary); }
+    kbd {
+      font: inherit; font-size: 13px; font-weight: 600;
+      padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .note { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 8px; }
+
+    footer {
+      text-align: center; font-size: 12px; color: var(--muted);
+      padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+    }
+
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: no-preference) {
+      .fade-in { animation: fade .35s ease-out; }
+      @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    }
+  </style>
+</head>
+<body>
+<header class="nav">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </span>
+    Link Creator
+  </div>
+  <span class="pill">免費・免登入</span>
+</header>
+
+<main>
+  <section id="form-view">
+    <div class="hero">
+      <span class="badge">不用下載 App</span>
+      <h1>把任何網址<br>變成<span class="grad">主畫面捷徑</span></h1>
+      <p class="lead">貼上網址，一鍵加到手機主畫面，<br>像打開 App 一樣直達常用網站。</p>
+    </div>
+
+    <form id="form" class="card" novalidate>
+      <div class="field">
+        <label for="url">外部網址</label>
+        <div class="input-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.com" required aria-describedby="error">
+        </div>
+        <div id="error" class="error" role="alert"></div>
+      </div>
+      <div class="field">
+        <label for="title">名稱 <span class="hint">（選填）</span></label>
+        <div class="input-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+          <input id="title" type="text" maxlength="30" placeholder="不填的話使用網域名稱">
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top: 22px">
+        產生捷徑
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+    </form>
+
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <strong>不存資料</strong>
+        <span>網址不會上傳到伺服器</span>
+      </div>
+      <div class="feature">
+        <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+        <strong>秒開</strong>
+        <span>點一下直達網站</span>
+      </div>
+      <div class="feature">
+        <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+        <strong>免安裝</strong>
+        <span>iOS、Android 都支援</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="done-view" class="card fade-in" hidden>
+    <div class="success">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></svg>
+      捷徑已準備好
+    </div>
+    <div class="preview">
+      <img id="preview-icon" alt="">
+      <div>
+        <strong id="preview-title"></strong>
+        <span id="preview-url"></span>
+      </div>
+    </div>
+
+    <p class="steps-title">接下來，把它加到主畫面</p>
+    <ol id="steps-ios" class="steps" hidden>
+      <li>點 Safari 的「分享」按鈕
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="分享圖示"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>
+      </li>
+      <li>往下滑，選 <kbd>加入主畫面</kbd></li>
+      <li>確認名稱後點 <kbd>新增</kbd></li>
+    </ol>
+    <ol id="steps-android" class="steps" hidden>
+      <li>點 Chrome 右上角的 <kbd>⋮</kbd> 選單</li>
+      <li>選 <kbd>加到主畫面</kbd></li>
+      <li>確認名稱後點 <kbd>新增</kbd></li>
+    </ol>
+    <ol id="steps-other" class="steps" hidden>
+      <li>用手機瀏覽器打開這個網站</li>
+      <li>從選單中選 <kbd>加入主畫面</kbd></li>
+    </ol>
+    <p class="note">提醒：加入之前請不要重新整理頁面，否則會直接前往該網址。</p>
+    <button id="reset" class="btn btn-ghost" type="button">建立另一個捷徑</button>
+  </section>
+</main>
+
+<footer>網址只存在你的捷徑裡，不會上傳到任何伺服器。</footer>
+
+<script>
+  var HOME_URL = location.href;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // 只接受 http / https；沒寫通訊協定的話自動補 https://
+  function parseUrl(input) {
+    var s = input.trim();
+    if (!s) return null;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+    try {
+      var u = new URL(s);
+      if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.')) return u;
+    } catch (e) {}
+    return null;
+  }
+
+  // 取標題的第一個字（正確處理中文和 emoji）
+  function firstChar(text) {
+    if (window.Intl && Intl.Segmenter) {
+      var seg = new Intl.Segmenter().segment(text)[Symbol.iterator]().next();
+      if (!seg.done) return seg.value.segment;
+    }
+    return Array.from(text)[0] || '?';
+  }
+
+  // 依標題算出固定的色相，同一個標題每次都是同一組漸層
+  function hueFor(text) {
+    var h = 0;
+    for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 360;
+    return h;
+  }
+
+  function makeIcon(title) {
+    var size = 180; // iOS apple-touch-icon 的建議尺寸
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    var ctx = canvas.getContext('2d');
+    var h = hueFor(title);
+    var g = ctx.createLinearGradient(0, 0, size, size);
+    g.addColorStop(0, 'hsl(' + h + ', 70%, 58%)');
+    g.addColorStop(1, 'hsl(' + ((h + 40) % 360) + ', 70%, 42%)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size); // 不畫圓角，系統會自己裁切
+    var ch = firstChar(title);
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 ' + (/^[\x00-\x7F]$/.test(ch) ? 100 : 92) + 'px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(/^[a-z]$/.test(ch) ? ch.toUpperCase() : ch, size / 2, size / 2 + 6);
+    return canvas.toDataURL('image/png');
+  }
+
+  function detectPlatform() {
+    var ua = navigator.userAgent;
+    // iPadOS 13+ 的 UA 會偽裝成 Mac，用觸控點數判斷
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    return 'other';
+  }
+
+  $('url').addEventListener('input', function () {
+    $('error').textContent = '';
+    $('url').removeAttribute('aria-invalid');
+  });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var url = parseUrl($('url').value);
+    if (!url) {
+      $('error').textContent = '請輸入有效的網址，例如 https://example.com';
+      $('url').setAttribute('aria-invalid', 'true');
+      $('url').focus();
+      return;
+    }
+    var title = $('title').value.trim() || url.hostname.replace(/^www\./, '');
+    var icon = makeIcon(title);
+
+    // 把頁面的標題和圖示換成這個捷徑的，「加入主畫面」時會讀到這些
+    document.title = title;
+    $('app-title').setAttribute('content', title);
+    $('icon').href = icon;
+    $('touch-icon').href = icon;
+
+    // 不重新載入頁面，把網址列換成 go.html?...
+    // 「加入主畫面」存的是目前網址，之後從主畫面打開就會載入 go.html 並跳轉
+    var go = new URL('go.html', HOME_URL);
+    go.searchParams.set('u', url.href);
+    go.searchParams.set('t', title);
+    history.replaceState(null, '', go.href);
+
+    $('preview-icon').src = icon;
+    $('preview-title').textContent = title;
+    $('preview-url').textContent = url.href;
+    $('steps-' + detectPlatform()).hidden = false;
+    $('form-view').hidden = true;
+    $('done-view').hidden = false;
+    window.scrollTo(0, 0);
+  });
+
+  $('reset').addEventListener('click', function () {
+    history.replaceState(null, '', HOME_URL);
+    document.title = 'Link Creator';
+    $('app-title').setAttribute('content', 'Link Creator');
+    $('icon').href = $('touch-icon').href = 'data:,';
+    ['ios', 'android', 'other'].forEach(function (p) { $('steps-' + p).hidden = true; });
+    $('form').reset();
+    $('done-view').hidden = true;
+    $('form-view').hidden = false;
+  });
+</script>
+</body>
+</html>
