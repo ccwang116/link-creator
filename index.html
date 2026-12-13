@@ -365,25 +365,11 @@
     var icon = makeIcon(title);
 
     // 把頁面的標題和圖示換成這個捷徑的，「加入主畫面」時會讀到這些
-    document.title = title;
-    $('app-title').setAttribute('content', title);
-    $('icon').href = icon;
-    $('touch-icon').href = icon;
-
-    // 不重新載入頁面，把網址列換成 go.html?...
-    // 「加入主畫面」存的是目前網址，之後從主畫面打開就會載入 go.html 並跳轉
-    var go = new URL('go.html', HOME_URL);
+       var go = new URL('go.html', HOME_URL);
     go.searchParams.set('u', url.href);
     go.searchParams.set('t', title);
-    history.replaceState(null, '', go.href);
-
-    $('preview-icon').src = icon;
-    $('preview-title').textContent = title;
-    $('preview-url').textContent = url.href;
-    $('steps-' + detectPlatform()).hidden = false;
-    $('form-view').hidden = true;
-    $('done-view').hidden = false;
-    window.scrollTo(0, 0);
+    sessionStorage.setItem('setup', '1'); // 旗標放這裡，不放網址，捷徑網址才會乾淨
+    location.href = go.href;              // 真的跳轉，不要用 replaceState
   });
 
   $('reset').addEventListener('click', function () {
