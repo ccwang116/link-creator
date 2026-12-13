@@ -2,36 +2,126 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>前往中…</title>
-  <script>
-    // 從主畫面捷徑打開時會載入這一頁：讀出 u 參數，直接跳到外部網址。
-    (function () {
-      var params = new URLSearchParams(location.search);
-      var raw = params.get('u');
-      var target = null;
-      try {
-        var url = new URL(raw);
-        // 只允許 http / https，避免 javascript: 之類的網址被執行
-        if (url.protocol === 'http:' || url.protocol === 'https:') target = url.href;
-      } catch (e) {}
-
-      if (target) {
-        location.replace(target);
-      } else {
-        document.addEventListener('DOMContentLoaded', function () {
-          document.getElementById('msg').textContent = '這個捷徑的網址無效。';
-        });
-      }
-    })();
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Link Creator</title>
+  <!-- 刻意不放 manifest.json -->
+  <link id="icon" rel="icon" href="data:,">
+  <link id="touch-icon" rel="apple-touch-icon" href="data:,">
+  <meta id="app-title" name="apple-mobile-web-app-title" content="Link Creator">
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; color: #64748b; background: #f8fafc; font-size: 14px; }
-    @media (prefers-color-scheme: dark) { body { background: #0b0d12; color: #94a3b8; } }
+    :root { --bg:#f8fafc; --surface:#fff; --border:#e2e8f0; --text:#0f172a; --muted:#64748b; --primary:#4f46e5; --soft:#eef2ff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#0b0d12; --surface:#12151c; --border:#232836; --text:#e2e8f0; --muted:#94a3b8; --primary:#818cf8; --soft:rgba(129,140,248,.12); }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif;
+      background:var(--bg); color:var(--text); }
+    .card { width:100%; max-width:440px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; }
+    .ok { color:#16a34a; font-size:13px; font-weight:600; margin-bottom:16px; }
+    .preview { display:flex; align-items:center; gap:16px; padding:16px; border-radius:12px; background:var(--bg); border:1px solid var(--border); }
+    .preview img { width:60px; height:60px; border-radius:14px; flex-shrink:0; }
+    .preview strong { display:block; font-size:16px; margin-bottom:2px; }
+    .preview span { font-size:13px; color:var(--muted); word-break:break-all; }
+    h2 { font-size:14px; margin:22px 0 12px; }
+    ol { margin:0 0 16px; padding-left:20px; line-height:1.9; font-size:15px; }
+    kbd { font:inherit; font-size:13px; font-weight:600; padding:2px 8px; border-radius:6px; border:1px solid var(--border); background:var(--bg); }
+    .note { font-size:13px; color:var(--muted); line-height:1.6; margin:0 0 16px; }
+    a.btn { display:block; text-align:center; padding:12px; border-radius:10px; border:1px solid var(--border);
+      color:var(--text); text-decoration:none; font-weight:600; font-size:15px; }
+    [hidden] { display:none !important; }
   </style>
 </head>
 <body>
-  <p id="msg">前往中…</p>
+<main class="card" id="setup" hidden>
+  <div class="ok">✓ 捷徑已準備好</div>
+  <div class="preview">
+    <img id="preview-icon" alt="">
+    <div><strong id="preview-title"></strong><span id="preview-url"></span></div>
+  </div>
+  <h2>接下來，把它加到主畫面</h2>
+  <ol id="steps-ios" hidden>
+    <li>點 Safari 的「分享」按鈕</li>
+    <li>往下滑，選 <kbd>加入主畫面</kbd></li>
+    <li>確認名稱後點 <kbd>新增</kbd></li>
+  </ol>
+  <ol id="steps-android" hidden>
+    <li>點 Chrome 右上角的 <kbd>⋮</kbd> 選單</li>
+    <li>選 <kbd>加到主畫面</kbd></li>
+    <li>確認名稱後點 <kbd>新增</kbd></li>
+  </ol>
+  <ol id="steps-other" hidden>
+    <li>用手機瀏覽器打開這個頁面</li>
+    <li>從選單中選 <kbd>加入主畫面</kbd></li>
+  </ol>
+  <p class="note">提醒：加入之前請不要重新整理頁面，否則會直接前往該網址。</p>
+  <a class="btn" href="./">建立另一個捷徑</a>
+</main>
+<main class="card" id="bad" hidden>網址無效。<br><br><a class="btn" href="./">回到 Link Creator</a></main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var p = new URLSearchParams(location.search);
+  var target = p.get('u') || '';
+  var title = p.get('t') || '';
+
+  // 只接受 http / https
+  var url = null;
+  try {
+    var u = new URL(target);
+    if (u.protocol === 'http:' || u.protocol === 'https:') url = u;
+  } catch (e) {}
+  if (!url) { $('bad').hidden = false; return; }
+  if (!title) title = url.hostname.replace(/^www\./, '');
+
+  // 沒有旗標 = 從主畫面（或新分頁）打開 → 直接跳轉
+  var setup = false;
+  try { setup = sessionStorage.getItem('setup') === '1'; sessionStorage.removeItem('setup'); } catch (e) {}
+  if (!setup) { location.replace(url.href); return; }
+
+  // ---- 以下是「剛產生捷徑」時顯示的教學頁 ----
+  function firstChar(t) {
+    if (window.Intl && Intl.Segmenter) {
+      var s = new Intl.Segmenter().segment(t)[Symbol.iterator]().next();
+      if (!s.done) return s.value.segment;
+    }
+    return Array.from(t)[0] || '?';
+  }
+  function hueFor(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; return h; }
+  function makeIcon(t) {
+    var size = 180, c = document.createElement('canvas'); c.width = c.height = size;
+    var ctx = c.getContext('2d'), h = hueFor(t);
+    var g = ctx.createLinearGradient(0, 0, size, size);
+    g.addColorStop(0, 'hsl(' + h + ',70%,58%)');
+    g.addColorStop(1, 'hsl(' + ((h + 40) % 360) + ',70%,42%)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+    var ch = firstChar(t);
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 ' + (/^[\x00-\x7F]$/.test(ch) ? 100 : 92) + 'px -apple-system,"PingFang TC","Noto Sans TC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(/^[a-z]$/.test(ch) ? ch.toUpperCase() : ch, size / 2, size / 2 + 6);
+    return c.toDataURL('image/png');
+  }
+  function platform() {
+    var ua = navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    return 'other';
+  }
+
+  var icon = makeIcon(title);
+  document.title = title;
+  $('app-title').setAttribute('content', title);
+  $('icon').href = icon;
+  $('touch-icon').href = icon;
+  $('preview-icon').src = icon;
+  $('preview-title').textContent = title;
+  $('preview-url').textContent = url.href;
+  $('steps-' + platform()).hidden = false;
+  $('setup').hidden = false;
+})();
+</script>
 </body>
 </html>
